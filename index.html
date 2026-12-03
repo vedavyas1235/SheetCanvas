@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SheetCanvas</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimal SaaS Topbar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-block">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <line x1="3" y1="9" x2="21" y2="9" />
+              <line x1="9" y1="21" x2="9" y2="9" />
+            </svg>
+          </div>
+          <h1 id="site-title" class="brand-title">SheetCanvas</h1>
+          <span class="topbar-divider" aria-hidden="true"></span>
+          <div id="sync-badge" class="sync-pill" title="Data source status">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="sync-status-text">Loading...</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button
+            id="sync-now-btn"
+            class="btn btn-ghost btn-sm"
+            type="button"
+            title="Sync latest changes from Google Sheets"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+            <span>Sync</span>
+          </button>
+
+          <button
+            id="connect-sheet-btn"
+            class="btn btn-secondary btn-sm"
+            type="button"
+            title="Connect live Google Sheet"
+          >
+            <span class="status-dot is-red" id="connect-sheet-dot" aria-hidden="true"></span>
+            <span id="connect-sheet-btn-label">Connect Sheet</span>
+          </button>
+
+          <button
+            id="connect-ai-btn"
+            class="btn btn-ai-pill btn-sm"
+            type="button"
+            title="Configure OpenRouter API key & model"
+          >
+            <span class="status-dot is-red" id="connect-ai-dot" aria-hidden="true"></span>
+            <span id="connect-ai-btn-label">Connect AI</span>
+          </button>
+
+          <button
+            id="theme-toggle-btn"
+            class="btn btn-icon-only"
+            type="button"
+            aria-label="Toggle color theme"
+            title="Toggle Light / Dark theme"
+          >
+            <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+            <svg id="theme-icon-moon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Slim Demo Notice Banner -->
+    <div id="demo-banner" class="demo-banner hidden" role="region" aria-label="Demo mode notice">
+      <div class="demo-banner-inner">
+        <span class="demo-banner-text">
+          Previewing 260-row demo dataset. Connect a Google Sheet for live automatic updates.
+        </span>
+        <div class="demo-banner-actions">
+          <button id="banner-connect-btn" class="btn btn-primary btn-xs" type="button">Connect Sheet</button>
+          <button id="banner-dismiss-btn" class="btn btn-ghost btn-xs" type="button">Dismiss</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Banner -->
+    <div id="error-banner" class="error-banner hidden" role="alert">
+      <div class="error-banner-inner">
+        <span id="error-banner-message"></span>
+        <button id="error-dismiss-btn" class="btn btn-ghost btn-xs" type="button">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+      <!-- Quick Category Pills (only shown when sheet has clean low-cardinality categories) -->
+      <div id="quick-pills-bar" class="quick-pills-bar hidden" role="tablist" aria-label="Quick category filter"></div>
+
+      <!-- Unified Minimal Toolbar -->
+      <section class="toolbar" aria-label="Search, filters, and view controls">
+        <div class="toolbar-row">
+          <div class="search-wrap">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              id="search-input"
+              class="search-input"
+              type="search"
+              placeholder="Search rows, descriptions, companies..."
+              autocomplete="off"
+            />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+
+          <div id="dynamic-filters" class="filters-row"></div>
+
+          <div id="date-filter-group" class="date-filter-group hidden">
+            <select id="date-preset-select" class="select-control" aria-label="Filter by date">
+              <option value="all">All Dates</option>
+              <option value="today">Today</option>
+              <option value="7d">Last 7 Days</option>
+              <option value="30d">Last 30 Days</option>
+              <option value="month">This Month</option>
+              <option value="custom">Custom Range</option>
+            </select>
+            <div id="date-custom-range" class="date-custom-range hidden">
+              <input id="date-from-input" class="date-input" type="date" aria-label="From date" />
+              <span class="date-sep">–</span>
+              <input id="date-to-input" class="date-input" type="date" aria-label="To date" />
+            </div>
+          </div>
+
+          <div class="sort-group">
+            <select id="sort-select" class="select-control" aria-label="Sort column"></select>
+            <button id="sort-dir-btn" class="btn btn-secondary btn-sm" type="button" title="Toggle sort direction">
+              ↓ Newest
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="segmented" role="group" aria-label="View mode">
+              <button id="view-table-btn" class="seg-btn active" type="button" data-view="table">Rows</button>
+              <button id="view-split-btn" class="seg-btn" type="button" data-view="split">Split</button>
+              <button id="view-cards-btn" class="seg-btn" type="button" data-view="cards">Cards</button>
+            </div>
+
+            <div class="columns-popover-wrap">
+              <button id="columns-btn" class="btn btn-secondary btn-sm" type="button" title="Visible columns">
+                Columns
+              </button>
+              <div id="columns-popover" class="columns-popover hidden" role="dialog" aria-label="Toggle columns">
+                <div class="columns-popover-head">
+                  <span>Columns</span>
+                  <button id="columns-reset-btn" class="btn btn-ghost btn-xs" type="button">Reset</button>
+                </div>
+                <div id="columns-checklist" class="columns-checklist"></div>
+              </div>
+            </div>
+
+            <button id="density-toggle-btn" class="btn btn-secondary btn-sm" type="button" title="Toggle row density">
+              Cozy
+            </button>
+
+            <button id="export-csv-btn" class="btn btn-secondary btn-sm" type="button" title="Export filtered rows as CSV">
+              Export
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtle Single-Line Status Strip -->
+        <div class="toolbar-meta">
+          <div id="results-summary" class="results-summary">Loading...</div>
+          <div class="toolbar-meta-right">
+            <button id="clear-filters-btn" class="link-btn hidden" type="button">Reset filters</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loading Skeleton -->
+      <div id="loading-state" class="loading-grid hidden" aria-live="polite">
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="empty-state hidden">
+        <h2>No matching rows</h2>
+        <p>Adjust your search or date filter to see entries.</p>
+        <button id="empty-reset-btn" class="btn btn-primary btn-sm" type="button">Reset filters</button>
+      </div>
+
+      <!-- View 1: Rows Table -->
+      <section id="table-container" class="table-wrapper" aria-label="Spreadsheet rows">
+        <table id="data-table" class="data-table">
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </section>
+
+      <!-- View 2: 3-Pane Split Reader + AI Summary -->
+      <section id="split-container" class="split-workspace hidden" aria-label="Split list, entry detail, and AI summary">
+        <div id="split-list" class="split-list" role="listbox" aria-label="Entries list"></div>
+        <div
+          id="split-resizer-1"
+          class="split-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize entries list and detail column"
+          title="Drag left/right to resize · Double-click to reset"
+          tabindex="0"
+        >
+          <span class="split-resizer-grip" aria-hidden="true"></span>
+        </div>
+        <article id="split-reader" class="split-reader" aria-live="polite"></article>
+        <div
+          id="split-resizer-2"
+          class="split-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize detail column and AI summary"
+          title="Drag left/right to resize · Double-click to reset"
+          tabindex="0"
+        >
+          <span class="split-resizer-grip" aria-hidden="true"></span>
+        </div>
+        <aside id="split-ai-panel" class="split-ai-panel" aria-label="AI Summary">
+          <div class="ai-panel-header">
+            <div class="ai-panel-title-wrap">
+              <span class="ai-sparkle" aria-hidden="true">✦</span>
+              <div>
+                <h3 class="ai-panel-title">AI Summary</h3>
+                <div class="ai-panel-subtitle-row">
+                  <span id="split-ai-dot" class="status-dot is-red" aria-hidden="true"></span>
+                  <span id="split-ai-model-badge" class="ai-panel-subtitle">OpenRouter</span>
+                </div>
+              </div>
+            </div>
+            <div class="ai-panel-actions">
+              <button id="split-ai-regen-btn" class="btn btn-ghost btn-xs" type="button" title="Regenerate">↻</button>
+              <button id="split-ai-connect-btn" class="btn btn-secondary btn-xs" type="button">Connect</button>
+            </div>
+          </div>
+          <div id="split-ai-body" class="ai-panel-body"></div>
+        </aside>
+      </section>
+
+      <!-- View 3: Cards Grid -->
+      <section id="cards-container" class="cards-grid hidden" aria-label="Spreadsheet cards"></section>
+    </main>
+
+    <!-- Slide-Over Detail Reader Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+    <aside
+      id="detail-drawer"
+      class="detail-drawer hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+    >
+      <div class="drawer-header">
+        <div class="drawer-header-meta">
+          <span id="drawer-row-badge" class="row-badge">#1</span>
+          <span id="drawer-read-time" class="read-time-pill">1 min read</span>
+          <div id="drawer-pills" class="drawer-pills"></div>
+        </div>
+        <div class="drawer-nav-actions">
+          <button id="drawer-prev-btn" class="btn btn-ghost btn-sm" type="button" title="Previous (Left Arrow)">←</button>
+          <button id="drawer-next-btn" class="btn btn-ghost btn-sm" type="button" title="Next (Right Arrow)">→</button>
+          <button id="drawer-close-btn" class="btn btn-icon-only" type="button" aria-label="Close (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div id="drawer-body" class="drawer-body">
+        <h2 id="drawer-title" class="drawer-title"></h2>
+        <div id="drawer-links" class="drawer-links"></div>
+        <div id="drawer-fields-grid" class="drawer-fields-grid"></div>
+
+        <section id="drawer-ai-panel" class="drawer-ai-panel" aria-label="AI Summary">
+          <div class="ai-panel-header">
+            <div class="ai-panel-title-wrap">
+              <span class="ai-sparkle" aria-hidden="true">✦</span>
+              <div>
+                <h3 class="ai-panel-title">AI Summary</h3>
+                <div class="ai-panel-subtitle-row">
+                  <span id="drawer-ai-dot" class="status-dot is-red" aria-hidden="true"></span>
+                  <span id="drawer-ai-model-badge" class="ai-panel-subtitle">OpenRouter</span>
+                </div>
+              </div>
+            </div>
+            <div class="ai-panel-actions">
+              <button id="drawer-ai-regen-btn" class="btn btn-ghost btn-xs" type="button" title="Regenerate">↻</button>
+              <button id="drawer-ai-connect-btn" class="btn btn-secondary btn-xs" type="button">Connect</button>
+            </div>
+          </div>
+          <div id="drawer-ai-body" class="ai-panel-body"></div>
+        </section>
+
+        <div id="drawer-long-sections" class="drawer-long-sections"></div>
+      </div>
+
+      <div class="drawer-footer">
+        <div class="drawer-footer-actions">
+          <button id="drawer-copy-btn" class="btn btn-secondary btn-xs" type="button">Copy Entry</button>
+          <button id="drawer-share-btn" class="btn btn-secondary btn-xs" type="button">Copy Link</button>
+        </div>
+        <span class="drawer-hint">← / → navigate · Esc close</span>
+      </div>
+    </aside>
+
+    <!-- Connect Google Sheet Modal -->
+    <div id="connect-modal-backdrop" class="modal-backdrop hidden" aria-hidden="true"></div>
+    <div
+      id="connect-modal"
+      class="modal hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="connect-modal-title"
+    >
+      <div class="modal-header">
+        <div>
+          <h2 id="connect-modal-title">Connect Google Sheet</h2>
+          <p class="modal-subtitle">
+            Paste a published CSV link or public share URL for automatic sync.
+          </p>
+        </div>
+        <button id="connect-close-btn" class="btn btn-icon-only" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="steps-guide">
+          <div class="step-item">
+            <span class="step-num">1</span>
+            <span>In Google Sheets: <code>File → Share → Publish to web → CSV</code> (or set Share to <em>Anyone with the link</em>).</span>
+          </div>
+          <div class="step-item">
+            <span class="step-num">2</span>
+            <span>Paste the link below and click <strong>Connect &amp; Sync</strong>.</span>
+          </div>
+        </div>
+
+        <form id="connect-form" class="connect-form">
+          <label for="sheet-url-input" class="input-label">Sheet URL or ID</label>
+          <input
+            id="sheet-url-input"
+            class="text-input"
+            type="text"
+            placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv"
+            required
+          />
+
+          <div id="connect-feedback" class="connect-feedback hidden"></div>
+
+          <div class="modal-actions">
+            <button id="connect-submit-btn" class="btn btn-primary" type="submit">Connect &amp; Sync</button>
+            <button id="sheet-modal-connect-ai-btn" class="btn btn-secondary" type="button">✦ Connect AI</button>
+            <button id="use-demo-btn" class="btn btn-ghost" type="button">Demo Data</button>
+            <label class="btn btn-ghost file-upload-btn">
+              Local CSV
+              <input id="local-csv-input" type="file" accept=".csv,text/csv" class="hidden" />
+            </label>
+          </div>
+        </form>
+
+        <div class="config-snippet-box">
+          <div class="config-snippet-header">
+            <span>Permanent setup (<code>config.js</code>)</span>
+            <button id="copy-config-btn" class="btn btn-ghost btn-xs" type="button">Copy</button>
+          </div>
+          <pre id="config-snippet-code" class="config-snippet-code"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Connect AI (OpenRouter) Modal -->
+    <div id="ai-modal-backdrop" class="modal-backdrop hidden" aria-hidden="true"></div>
+    <div
+      id="ai-modal"
+      class="modal hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ai-modal-title"
+    >
+      <div class="modal-header">
+        <div>
+          <h2 id="ai-modal-title">Connect OpenRouter AI</h2>
+          <p class="modal-subtitle">
+            Summarize long, unpunctuated descriptions into clear bullet points on click.
+          </p>
+        </div>
+        <button id="ai-close-btn" class="btn btn-icon-only" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="ai-form" class="connect-form">
+          <label for="ai-key-input" class="input-label">OpenRouter API Key</label>
+          <div class="input-with-action">
+            <input
+              id="ai-key-input"
+              class="text-input"
+              type="password"
+              placeholder="sk-or-v1-..."
+              autocomplete="off"
+              required
+            />
+            <button id="ai-key-toggle-btn" class="btn btn-secondary btn-sm" type="button">Show</button>
+          </div>
+
+          <label for="ai-model-input" class="input-label">Model ID</label>
+          <input
+            id="ai-model-input"
+            class="text-input"
+            type="text"
+            placeholder="openai/gpt-4o-mini"
+            required
+          />
+
+          <div class="model-presets">
+            <span class="preset-label">Presets:</span>
+            <button type="button" class="preset-chip" data-model="openai/gpt-4o-mini">gpt-4o-mini</button>
+            <button type="button" class="preset-chip" data-model="google/gemini-2.0-flash-001">gemini-2.0-flash</button>
+            <button type="button" class="preset-chip" data-model="anthropic/claude-3.5-haiku">claude-3.5-haiku</button>
+            <button type="button" class="preset-chip" data-model="meta-llama/llama-3.3-70b-instruct:free">llama-3.3-70b:free</button>
+          </div>
+
+          <label class="ai-checkbox-row">
+            <input id="ai-auto-check" type="checkbox" checked />
+            <span>Auto-summarize when opening or selecting a row</span>
+          </label>
+
+          <div id="ai-feedback" class="connect-feedback hidden"></div>
+
+          <div class="modal-actions">
+            <button id="ai-save-btn" class="btn btn-primary" type="submit">Save AI Settings</button>
+            <button id="ai-disconnect-btn" class="btn btn-ghost" type="button">Disconnect</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="csv-parser.js"></script>
+  <script src="demo-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
