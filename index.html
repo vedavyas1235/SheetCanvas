@@ -225,6 +225,53 @@
         </table>
       </section>
 
+      <!-- Custom Floating Horizontal Column Scroller (only shown when table overflows horizontally) -->
+      <div
+        id="table-hscroll-bar"
+        class="table-hscroll-bar hidden"
+        role="region"
+        aria-label="Horizontal column scroller"
+      >
+        <button
+          id="table-hscroll-left"
+          class="table-hscroll-arrow"
+          type="button"
+          aria-label="Scroll columns left"
+          title="Scroll left"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <div
+          id="table-hscroll-track"
+          class="table-hscroll-track"
+          role="scrollbar"
+          aria-controls="table-container"
+          aria-orientation="horizontal"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          tabindex="0"
+          title="Drag or click to scroll columns horizontally"
+        >
+          <div id="table-hscroll-thumb" class="table-hscroll-thumb">
+            <span class="table-hscroll-grip" aria-hidden="true"></span>
+          </div>
+        </div>
+        <button
+          id="table-hscroll-right"
+          class="table-hscroll-arrow"
+          type="button"
+          aria-label="Scroll columns right"
+          title="Scroll right"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
+
       <!-- View 2: 3-Pane Split Reader + AI Summary -->
       <section id="split-container" class="split-workspace hidden" aria-label="Split list, entry detail, and AI summary">
         <div id="split-list" class="split-list" role="listbox" aria-label="Entries list"></div>

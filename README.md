@@ -1,61 +1,78 @@
-# SheetCanvas — Google Sheets Reader & AI Summarizer
+# SheetCanvas
 
-A minimal, SaaS-style web application that turns any Google Sheet into a fast, readable workspace—built to load **hundreds of rows on one page** (no pagination or row limits), sort **newest first by date**, and automatically convert long, unpunctuated descriptions into **pointwise AI summaries** via OpenRouter.
+**Turn any public Google Sheet into a fast, SaaS-style reader & OpenRouter AI workspace — directly in your browser.**
+
+**Live App:** [https://vedavyas1235.github.io/SheetCanvas/](https://vedavyas1235.github.io/SheetCanvas/)
+
+---
+
+## Previews (16:9)
+
+### Rows View & Floating Horizontal Column Scroller (Dark Theme)
+Automatically detects wide tables or zoomed-in viewports and reveals a floating, theme-matched bottom column scroller only when columns extend off-screen — hiding automatically when everything fits.
+
+![SheetCanvas Rows View with Floating Horizontal Scroller](screenshots/rows-horizontal-scroller.png)
+
+### 3-Pane Draggable Split Reader & AI Summary
+Browse entries on the left, read long multi-paragraph descriptions in the center with clean typography, and generate pointwise OpenRouter AI summaries on the right (drag column dividers to resize; double-click to reset).
+
+![SheetCanvas 3-Pane Split Reader & AI Summary](screenshots/split-reader-ai-dark.png)
+
+### Cards View (Light Theme)
+Switch seamlessly between Dark and Light themes or browse entries as clean summary cards with estimated reading times and instant category pills.
+
+![SheetCanvas Cards View in Light Theme](screenshots/cards-light-theme.png)
 
 ---
 
 ## Key Features
 
-- **All Rows Loaded at Once (Zero Row Caps):**
-  - **Rows View (Default):** Full-width, clean table with single-line IDs and dates, subtle `Read more` inline toggles, column visibility picker, and `Cozy` / `Compact` density.
-  - **3-Pane Draggable Split View:** Entries list, full entry detail, and **AI Summary** side-by-side—with **draggable grip handles** between all three columns (double-click a handle to reset widths).
-  - **Cards View:** Minimal card grid with reading-time estimates and quick previews.
-  - **Slide-Over Detail Drawer:** Click any row to read formatted prose alongside its **AI Summary**, navigate with `←` / `→`, copy text, or share a `#row=` link.
-- **OpenRouter AI Summary (Bring Your Own Key & Model):**
-  - Click **Connect AI** (green/red status dot indicates connection state) to paste your **OpenRouter API key** and **any OpenRouter model ID** (e.g., `openai/gpt-4o-mini`, `google/gemini-2.0-flash-001`, `anthropic/claude-3.5-haiku`, `meta-llama/llama-3.3-70b-instruct:free`).
-  - Automatically summarizes messy, unpunctuated paragraphs into clean, scannable bullet points whenever you open or select a row, with per-row caching and one-click refresh (`↻`).
-- **Date Filtering & Newest-First Sorting:**
-  - Automatically detects date and relative recency columns (such as `Updated`, `Date`, or `"3 hours ago opened"`), sorts **newest first**, and filters by **Today**, **Last 7 Days**, **Last 30 Days**, **This Month**, or a **Custom Range**.
-- **Automatic Live Sync & Browser Privacy:**
-  - **Static Hosting (GitHub Pages / Cloudflare Pages / Netlify / Vercel):** Fetches public Google Sheets CSV/JSONP and calls OpenRouter directly from the browser. Your connected Sheet URL and OpenRouter API key are stored locally in **your browser's cookies and `localStorage`** (so they persist across refreshes and stay private to your device).
-  - **Optional Node.js Server (`npm start`):** Zero-dependency `server.js` adds `/api/sheet` and `/api/ai-summary` proxies for local development.
+- **Zero Row Limits (All Rows Loaded):**
+  - **Rows View (Default):** Clean spreadsheet grid with automatic schema detection, badge formatting, inline `Read more` toggles, column visibility selector, `Cozy` / `Compact` density, and CSV export.
+  - **Smart Bottom Horizontal Column Scroller:** Custom frosted pill scrollbar pinned at the bottom center of the viewport — syncs two-way with drag, track click, arrow buttons, and trackpad/touch scrolling, and hides automatically when all visible columns fit on screen (or when switching to Split/Cards views).
+  - **3-Pane Draggable Split View:** Entries list, full editorial detail reader, and OpenRouter AI Summary side-by-side with draggable column resizers.
+  - **Cards View & Slide-Over Detail Drawer:** Card layout plus a keyboard-accessible reader drawer (`←` / `→` row navigation, copy entry, and `#row=` deep links).
+- **OpenRouter AI Summary (BYOK):**
+  - Click **Connect AI** (red/green status dot) to paste your **OpenRouter API key** and choose or type **any OpenRouter model ID**.
+  - Converts dense, unpunctuated spreadsheet descriptions into clean pointwise summaries with per-row caching and one-click regeneration.
+- **Newest-First Recency & Filtering:**
+  - Automatically infers date/relative-recency columns, sorts newest first, and supports instant search (`/`), dynamic dropdown filters, category quick pills, and date range presets (`Today`, `Last 7 Days`, `Last 30 Days`, `This Month`, or custom dates).
+- **100% Browser-Side Privacy on GitHub Pages:**
+  - Works completely statically at [https://vedavyas1235.github.io/SheetCanvas/](https://vedavyas1235.github.io/SheetCanvas/). Your Google Sheet link and OpenRouter API key are stored locally in your own browser's cookies and `localStorage` — never on an external database.
 
 ---
 
-## Connecting Your Google Sheet
+## Quick Start
 
-1. Open your Google Sheet and click **File → Share → Publish to web** → choose your tab → **Comma-separated values (.csv)** → **Publish** (or set Share access to **Anyone with the link can view**).
-2. Click **Connect Sheet** in the top bar and paste the link (or set `sheetUrl` in `config.js` if you want all visitors to see a default public sheet).
-
----
-
-## Enabling AI Summaries (OpenRouter)
-
-1. Click **Connect AI** in the top bar (or inside the **AI Summary** panel).
-2. Paste your **OpenRouter API Key** (`sk-or-v1-...`) and choose or paste your preferred **Model ID**.
-3. Click **Save AI Settings**—your key and model are saved locally in your browser cookies/`localStorage`, and clicking any row generates a pointwise summary automatically.
+1. Open **[https://vedavyas1235.github.io/SheetCanvas/](https://vedavyas1235.github.io/SheetCanvas/)**.
+2. **Connect your Google Sheet:**
+   - In Google Sheets, go to **File → Share → Publish to web** → pick your tab → **Comma-separated values (.csv)** → **Publish** (or set Share access to **Anyone with the link can view**).
+   - Click **Connect Sheet** in SheetCanvas and paste the link (or preview immediately with the built-in 260-row showcase dataset).
+3. *(Optional)* **Enable AI Summaries:**
+   - Grab an API key from [openrouter.ai](https://openrouter.ai), click **Connect AI**, paste your key + model ID, and save. Opening any row automatically summarizes long descriptions.
 
 ---
 
-## Running Locally with Node.js (Optional)
+## Running Locally (Optional)
 
-Requires Node.js 18+ (no `npm install` needed):
+Requires Node.js 18+ (zero external npm packages):
 
 ```bash
 npm start
 ```
 
-Open **http://localhost:3000**.
+This runs the optional local proxy (`server.js` with `/api/sheet` and `/api/ai-summary`) for local testing. For normal usage, open **[https://vedavyas1235.github.io/SheetCanvas/](https://vedavyas1235.github.io/SheetCanvas/)** directly.
 
 ---
 
-## Project Files
+## Project Structure
 
-- `index.html` — Minimal SaaS workspace, 3-view layout, draggable Split resizers, Reader Drawer, Connect Sheet & Connect AI modals
-- `styles.css` — Light & Dark minimal design system with glowing green/red status dots and resizer grips
-- `app.js` — Schema inference, relative/exact date sorting & filtering, 3 views, draggable Split panes, OpenRouter AI summarizer, and cookie/`localStorage` persistence
-- `csv-parser.js` — RFC-4180 CSV parser & multi-strategy Google Sheets loader
-- `config.js` — Optional default `sheetUrl`, site title, default view, and auto-refresh interval
-- `demo-data.js` — Built-in 260-row showcase dataset
-- `favicon.svg` — SheetCanvas square grid favicon
-- `server.js` & `package.json` — Optional zero-dependency Node.js server with `/api/sheet` and `/api/ai-summary` routes
+- `index.html` — Minimal SaaS workspace, 3 views, floating horizontal scroller, Split resizers, Reader Drawer, and modals
+- `styles.css` — Light & Dark minimal design system, theme-matched custom scrollbars, status dots, and Split grip styles
+- `app.js` — Schema inference, sorting/filtering, Split resizers, two-way bottom horizontal scroller, OpenRouter AI client, and cookie/`localStorage` persistence
+- `csv-parser.js` — RFC-4180 CSV parser and Google Sheets multi-strategy loader
+- `config.js` — Optional default `sheetUrl`, site title, default view, and auto-refresh settings
+- `demo-data.js` — Built-in 260-row demo dataset
+- `favicon.svg` — SheetCanvas icon
+- `server.js` & `package.json` — Optional zero-dependency local Node.js server
+- `screenshots/` — `16:9` previews for Rows (horizontal scroller), Split AI Reader (Dark), and Cards (Light)

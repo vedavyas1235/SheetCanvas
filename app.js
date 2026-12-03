@@ -138,6 +138,11 @@
     emptyState: document.getElementById("empty-state"),
     emptyResetBtn: document.getElementById("empty-reset-btn"),
     tableContainer: document.getElementById("table-container"),
+    tableHscrollBar: document.getElementById("table-hscroll-bar"),
+    tableHscrollTrack: document.getElementById("table-hscroll-track"),
+    tableHscrollThumb: document.getElementById("table-hscroll-thumb"),
+    tableHscrollLeft: document.getElementById("table-hscroll-left"),
+    tableHscrollRight: document.getElementById("table-hscroll-right"),
     dataTable: document.getElementById("data-table"),
     tableHead: document.getElementById("table-head"),
     tableBody: document.getElementById("table-body"),
@@ -1027,6 +1032,7 @@
       el.splitContainer.classList.add("hidden");
       el.cardsContainer.classList.add("hidden");
       el.emptyState.classList.remove("hidden");
+      updateTableHScrollUi();
       return;
     }
 
@@ -1043,6 +1049,7 @@
     } else {
       renderCards(state.filteredRows);
     }
+    requestAnimationFrame(updateTableHScrollUi);
   }
 
   function renderTable(items) {
@@ -2368,12 +2375,132 @@
     attachResizer(el.splitResizer2, 2);
   }
 
+  function updateTableHScrollUi() {
+    if (!el.tableHscrollBar || !el.tableContainer || !el.tableHscrollTrack || !el.tableHscrollThumb) {
+      return;
+    }
+    const tableVisible =
+      state.viewMode === "table" &&
+      !el.tableContainer.classList.contains("hidden") &&
+      state.filteredRows.length > 0;
+    if (!tableVisible) {
+      el.tableHscrollBar.classList.add("hidden");
+      return;
+    }
+
+    const clientW = el.tableContainer.clientWidth;
+    const scrollW = el.tableContainer.scrollWidth;
+    const maxScroll = Math.max(0, scrollW - clientW);
+    if (maxScroll <= 2) {
+      el.tableHscrollBar.classList.add("hidden");
+      return;
+    }
+
+    el.tableHscrollBar.classList.remove("hidden");
+    const trackW = el.tableHscrollTrack.clientWidth || 1;
+    const ratio = clientW / Math.max(1, scrollW);
+    const thumbW = Math.max(36, Math.min(trackW, Math.round(trackW * ratio)));
+    const maxTravel = Math.max(1, trackW - thumbW);
+    const progress = Math.max(0, Math.min(1, el.tableContainer.scrollLeft / maxScroll));
+    const thumbLeft = Math.round(maxTravel * progress);
+
+    el.tableHscrollThumb.style.width = `${thumbW}px`;
+    el.tableHscrollThumb.style.transform = `translateX(${thumbLeft}px)`;
+    el.tableHscrollTrack.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+    if (el.tableHscrollLeft) el.tableHscrollLeft.disabled = el.tableContainer.scrollLeft <= 1;
+    if (el.tableHscrollRight) el.tableHscrollRight.disabled = el.tableContainer.scrollLeft >= maxScroll - 1;
+  }
+
+  function initTableHorizontalScroller() {
+    if (!el.tableHscrollBar || !el.tableContainer || !el.tableHscrollTrack || !el.tableHscrollThumb) {
+      return;
+    }
+
+    el.tableContainer.addEventListener("scroll", updateTableHScrollUi, { passive: true });
+    window.addEventListener("resize", updateTableHScrollUi);
+
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => updateTableHScrollUi());
+      ro.observe(el.tableContainer);
+      if (el.dataTable) ro.observe(el.dataTable);
+    }
+
+    let dragging = false;
+    let startX = 0;
+    let startScrollLeft = 0;
+
+    el.tableHscrollThumb.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragging = true;
+      startX = e.clientX;
+      startScrollLeft = el.tableContainer.scrollLeft;
+      el.tableHscrollBar.classList.add("is-dragging");
+      try {
+        el.tableHscrollThumb.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    });
+
+    el.tableHscrollThumb.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const maxScroll = Math.max(0, el.tableContainer.scrollWidth - el.tableContainer.clientWidth);
+      const trackW = el.tableHscrollTrack.clientWidth || 1;
+      const thumbW = el.tableHscrollThumb.offsetWidth || 36;
+      const maxTravel = Math.max(1, trackW - thumbW);
+      const dx = e.clientX - startX;
+      el.tableContainer.scrollLeft = Math.max(
+        0,
+        Math.min(maxScroll, startScrollLeft + (dx * maxScroll) / maxTravel)
+      );
+    });
+
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      el.tableHscrollBar.classList.remove("is-dragging");
+    };
+    el.tableHscrollThumb.addEventListener("pointerup", endDrag);
+    el.tableHscrollThumb.addEventListener("pointercancel", endDrag);
+
+    el.tableHscrollTrack.addEventListener("click", (e) => {
+      if (e.target === el.tableHscrollThumb) return;
+      const rect = el.tableHscrollTrack.getBoundingClientRect();
+      const thumbW = el.tableHscrollThumb.offsetWidth || 36;
+      const maxTravel = Math.max(1, rect.width - thumbW);
+      const clickPos = Math.max(0, Math.min(maxTravel, e.clientX - rect.left - thumbW / 2));
+      const maxScroll = Math.max(0, el.tableContainer.scrollWidth - el.tableContainer.clientWidth);
+      el.tableContainer.scrollTo({
+        left: (clickPos / maxTravel) * maxScroll,
+        behavior: "smooth"
+      });
+    });
+
+    el.tableHscrollTrack.addEventListener("keydown", (e) => {
+      const step = Math.max(120, Math.round(el.tableContainer.clientWidth * 0.25));
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        el.tableContainer.scrollBy({ left: -step, behavior: "smooth" });
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        el.tableContainer.scrollBy({ left: step, behavior: "smooth" });
+      }
+    });
+
+    const scrollStep = (dir) => {
+      const step = Math.max(180, Math.round(el.tableContainer.clientWidth * 0.45));
+      el.tableContainer.scrollBy({ left: dir * step, behavior: "smooth" });
+    };
+    if (el.tableHscrollLeft) el.tableHscrollLeft.addEventListener("click", () => scrollStep(-1));
+    if (el.tableHscrollRight) el.tableHscrollRight.addEventListener("click", () => scrollStep(1));
+  }
+
   /* -------------------- Bootstrap -------------------- */
 
   function init() {
     initTheme();
     loadSavedAiConfig();
     initSplitResizers();
+    initTableHorizontalScroller();
     bindEvents();
 
     if (config.siteTitle) {
